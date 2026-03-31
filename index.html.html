@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Padel All Day | Ultimate Booking & Admin Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00ff88; /* Neon Padel Green */
+            --primary-dark: #00cc6a;
+            --danger: #ff4757;
+            --bg-dark: #0a0d10;
+            --card-bg: #161b22;
+            --border: #30363d;
+            --text-main: #f0f6fc;
+            --text-dim: #8b949e;
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: 0.2s; }
+        body { margin: 0; background: var(--bg-dark); color: var(--text-main); overflow-x: hidden; }
+        
+        /* Navigation */
+        header { display: flex; align-items: center; justify-content: space-between; padding: 15px 5%; background: rgba(10,13,16,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 1.4rem; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+        .logo-dot { width: 12px; height: 12px; background: var(--primary); border-radius: 50%; box-shadow: 0 0 10px var(--primary); }
+        nav { display: flex; gap: 8px; }
+        nav a { padding: 8px 14px; color: var(--text-dim); text-decoration: none; cursor: pointer; border-radius: 8px; font-size: 0.85rem; font-weight: 600; }
+        nav a:hover, nav a.active { color: var(--primary); background: rgba(0, 255, 136, 0.1); }
+
+        /* Sections */
+        .section { display: none; padding: 40px 5%; min-height: 90vh; animation: slideUp 0.4s ease-out; }
+        .active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .container { max-width: 1100px; margin: auto; }
+        
+        /* Typography & Cards */
+        h1, h2, h3 { font-weight: 800; letter-spacing: -0.5px; }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 25px; }
+        
+        /* Grid System */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .grid-admin { display: grid; grid-template-columns: 1.5fr 1fr; gap: 25px; }
+
+        /* Forms & Interactive */
+        input, select, textarea { width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px; border: 1px solid var(--border); background: #0d1117; color: white; font-size: 0.95rem; }
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1); }
+        
+        button { width: 100%; padding: 14px; background: var(--primary); color: #000; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 1rem; }
+        button:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,255,136,0.3); }
+        .btn-delete { background: var(--danger); color: white; margin-top: 5px; padding: 8px; font-size: 0.8rem; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+
+        /* Booking Calendar View */
+        .time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin: 20px 0; }
+        .time-slot { padding: 15px; text-align: center; background: #21262d; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.9rem; position: relative; overflow: hidden; }
+        .time-slot.selected { background: var(--primary); color: #000; border-color: var(--primary); }
+        .time-slot.booked { background: #0d1117; color: #30363d; cursor: not-allowed; text-decoration: line-through; border-color: #21262d; }
+        .time-slot.booked::after { content: "✕ FULL"; position: absolute; font-size: 0.6rem; bottom: 5px; left: 50%; transform: translateX(-50%); color: var(--danger); text-decoration: none; }
+
+        /* Table & Lists */
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #0d1117; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; background: var(--primary); color: #000; }
+        
+        /* Payment Visual */
+        .method-flex { display: flex; gap: 12px; margin-bottom: 20px; }
+        .method-btn { flex: 1; padding: 15px; border: 1px solid var(--border); border-radius: 12px; text-align: center; cursor: pointer; font-weight: 600; background: #21262d; }
+        .method-btn.active { border-color: var(--primary); background: rgba(0,255,136,0.1); color: var(--primary); }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <a onclick="show('home')" class="logo"><div class="logo-dot"></div> PADEL ALL DAY</a>
+    <nav>
+        <a onclick="show('home')">Home</a>
+        <a onclick="show('about')">About</a>
+        <a onclick="show('classes')">Book Class</a>
+        <a onclick="show('check-booking')">Riwayat</a>
+        <a onclick="show('contact')">Contact</a>
+        <a onclick="show('auth')" id="navLogin">Login</a>
+        <a onclick="adminLogin()" style="color:var(--danger)">Admin Panel</a>
+    </nav>
+</header>
+
+<div id="home" class="section active">
+    <div style="text-align: center; padding: 100px 0;">
+        <span class="badge" style="margin-bottom: 20px;">JAKARTA'S PREMIUM PADEL COURT</span>
+        <h1 style="font-size: 4rem; margin: 0; line-height: 1;">FASTEST GROWING<br><span style="color:var(--primary)">COMMUNITY.</span></h1>
+        <p style="color:var(--text-dim); font-size: 1.2rem; margin-top: 25px;">Sistem booking kelas padel yang informatif, cepat, dan transparan.</p>
+        <div style="max-width: 300px; margin: 40px auto; display: flex; gap: 10px;">
+            <button onclick="show('classes')">Booking Sekarang</button>
+            <button class="btn-outline" onclick="show('about')">Pelajari</button>
+        </div>
+    </div>
+</div>
+
+<div id="about" class="section">
+    <div class="container">
+        <h2 style="text-align:center; font-size: 2.5rem;">The Excellence</h2>
+        <div class="grid-3" style="margin-top: 40px;">
+            <div class="card">
+                <h3 style="color:var(--primary)">Premium Court</h3>
+                <p>Lapangan dengan rumput sintetis kelas dunia dan sistem pencahayaan LED tanpa bayangan.</p>
+            </div>
+            <div class="card">
+                <h3 style="color:var(--primary)">Elite Coaches</h3>
+                <p>Sesi privat atau grup dengan pelatih bersertifikat internasional untuk semua level.</p>
+            </div>
+            <div class="card">
+                <h3 style="color:var(--primary)">Padel Vibe</h3>
+                <p>Dilengkapi dengan cafe & lounge untuk relaksasi maksimal setelah bertanding.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="auth" class="section">
+    <div class="container" style="max-width: 450px;">
+        <div id="loginBox" class="card">
+            <h2>Sign In</h2>
+            <input id="logEmail" placeholder="Email Address">
+            <input type="password" id="logPass" placeholder="Password">
+            <button onclick="handleAuth()">Login to Dashboard</button>
+            <p style="text-align:center; cursor:pointer; font-size:0.85rem; margin-top:20px" onclick="toggleAuth()">Don't have an account? <span style="color:var(--primary)">Sign Up</span></p>
+        </div>
+        <div id="signBox" class="card hidden">
+            <h2>Create Account</h2>
+            <input id="regName" placeholder="Full Name">
+            <input id="regEmail" placeholder="Email Address">
+            <input type="password" id="regPass" placeholder="Password">
+            <button onclick="handleAuth()">Register Account</button>
+            <p style="text-align:center; cursor:pointer; font-size:0.85rem; margin-top:20px" onclick="toggleAuth()">Already have an account? <span style="color:var(--primary)">Login</span></p>
+        </div>
+    </div>
+</div>
+
+<div id="classes" class="section">
+    <div class="container">
+        <h2 style="text-align:center; margin-bottom: 40px;">Select Your Program</h2>
+        <div class="grid-3" id="classDisplay"></div>
+    </div>
+</div>
+
+<div id="book-time" class="section">
+    <div class="container card" style="max-width: 700px;">
+        <h2 id="bookTitle">Pilih Jadwal</h2>
+        <div style="margin-bottom: 25px;">
+            <label style="font-weight: 700; color: var(--text-dim);">PILIH TANGGAL</label>
+            <input type="date" id="bookDate" onchange="refreshTimeSlots()">
+        </div>
+        
+        <label style="font-weight: 700; color: var(--text-dim);">PILIH SLOT JAM TERSEDIA</label>
+        <div class="time-grid" id="timeGrid"></div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 30px;">
+            <button id="btnToPay" disabled onclick="show('payment')">Proceed to Payment</button>
+            <button class="btn-outline" onclick="show('classes')">Back</button>
+        </div>
+    </div>
+</div>
+
+<div id="payment" class="section">
+    <div class="container card" style="max-width: 500px;">
+        <h2>Payment Details</h2>
+        <div class="method-flex">
+            <div class="method-btn active" onclick="setPay('QRIS')">QRIS</div>
+            <div class="method-btn" onclick="setPay('Transfer')">Transfer</div>
+            <div class="method-btn" onclick="setPay('Cash')">Cash</div>
+        </div>
+
+        <div id="payInstruction" style="background:#0d1117; padding:30px; text-align:center; border-radius:15px; border:1px solid var(--border);">
+            <div id="qrisImg">
+                <div style="background:white; width:180px; height:180px; margin:auto; display:flex; align-items:center; justify-content:center; color:#000; border-radius:10px; font-weight:800; font-size:1.5rem">QR PADEL</div>
+                <p style="margin-top:15px; font-size:0.8rem; color:var(--text-dim)">Scan QR di atas menggunakan m-Banking atau E-Wallet</p>
+            </div>
+            <div id="tfInfo" class="hidden">
+                <p>Transfer Bank BCA</p>
+                <h3 style="color:var(--primary); font-size: 1.8rem; margin: 10px 0;">8820 999 123</h3>
+                <p>a/n Padel All Day Management</p>
+            </div>
+            <div id="cashInfo" class="hidden">
+                <p>Bayar langsung di Resepsionis Lapangan.</p>
+            </div>
+        </div>
+
+        <div id="paySummary" style="margin:25px 0; border-top:1px solid var(--border); padding-top:20px;"></div>
+
+        <button onclick="processFinal()">Confirm & Get Ticket</button>
+    </div>
+</div>
+
+<div id="check-booking" class="section">
+    <div class="container card">
+        <h2>Your Booking History</h2>
+        <p style="color:var(--text-dim)">Masukkan nama Anda untuk melihat riwayat reservasi aktif.</p>
+        <div style="display:flex; gap:10px; margin-bottom: 25px;">
+            <input type="text" id="searchName" placeholder="Ketik Nama Anda...">
+            <button style="width: 150px;" onclick="renderUserReceipts()">Check</button>
+        </div>
+        <div id="receiptContainer" class="grid-3"></div>
+    </div>
+</div>
+
+<div id="admin" class="section">
+    <div class="container">
+        <h2 style="font-size: 2rem;">Admin Master Console</h2>
+        <div class="grid-admin">
+            <div>
+                <div class="card">
+                    <h3>Atur Program Kelas & Harga</h3>
+                    <input id="admName" placeholder="Nama Program (Contoh: Private Session)">
+                    <input id="admPrice" type="number" placeholder="Harga (Contoh: 300000)">
+                    <button onclick="saveNewClass()">Update/Tambah Kelas</button>
+                </div>
+                <div class="card">
+                    <h3>Modifikasi Jam Operasional</h3>
+                    <div style="display:flex; gap:10px;">
+                        <div><label>Buka:</label><input type="number" id="admOpen" value="8"></div>
+                        <div><label>Tutup:</label><input type="number" id="admClose" value="22"></div>
+                    </div>
+                    <button class="btn-outline" onclick="saveHours()">Update Jam Operasional</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Live Booking Monitor</h3>
+                <div id="adminMasterList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="contact" class="section">
+    <div class="container card" style="max-width: 600px;">
+        <h2>Contact Our Team</h2>
+        <input placeholder="Full Name">
+        <input placeholder="Email">
+        <textarea rows="5" placeholder="Tell us how we can help..."></textarea>
+        <button>Send Message</button>
+    </div>
+</div>
+
+<script>
+    // DATA CORE
+    let classDB = JSON.parse(localStorage.getItem('padel_classes')) || [
+        { name: "Beginner Drill", price: 150000 },
+        { name: "Intermediate Match", price: 200000 },
+        { name: "Pro Session", price: 300000 }
+    ];
+    let bookingDB = JSON.parse(localStorage.getItem('padel_bookings')) || [];
+    let configDB = JSON.parse(localStorage.getItem('padel_config')) || { open: 8, close: 22 };
+    let currentUser = JSON.parse(sessionStorage.getItem('padel_user')) || null;
+
+    let selectedClass = null;
+    let selectedTime = null;
+    let payMethod = 'QRIS';
+
+    // Min Date Setup
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('bookDate').value = today;
+    document.getElementById('bookDate').min = today;
+
+    function show(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'classes') renderClassCards();
+        if(id === 'admin') renderAdmin();
+        window.scrollTo(0,0);
+    }
+
+    // AUTH SYSTEM
+    function toggleAuth() {
+        document.getElementById('loginBox').classList.toggle('hidden');
+        document.getElementById('signBox').classList.toggle('hidden');
+    }
+    function handleAuth() {
+        const nameInput = document.getElementById('regName').value || "Guest User";
+        currentUser = { name: nameInput };
+        sessionStorage.setItem('padel_user', JSON.stringify(currentUser));
+        document.getElementById('navLogin').innerText = "Hi, " + nameInput.split(' ')[0];
+        show('home');
+    }
+    function adminLogin() {
+        if(prompt("Admin Secret Key:") === "admin") show('admin');
+    }
+
+    // CLASS DISPLAY
+    function renderClassCards() {
+        const div = document.getElementById('classDisplay');
+        div.innerHTML = classDB.map((c, i) => `
+            <div class="card" style="border-top: 5px solid var(--primary)">
+                <h3>${c.name}</h3>
+                <p style="color:var(--text-dim); font-size:0.9rem">Sesi intensif selama 60 menit dengan fasilitas lengkap.</p>
+                <h3 style="color:var(--primary); margin: 15px 0;">Rp ${c.price.toLocaleString()}</h3>
+                <button onclick="startBooking(${i})">Book This Slot</button>
+            </div>
+        `).join('');
+    }
+
+    // BOOKING LOGIC
+    function startBooking(idx) {
+        if(!currentUser) return show('auth');
+        selectedClass = classDB[idx];
+        document.getElementById('bookTitle').innerText = selectedClass.name;
+        show('book-time');
+        refreshTimeSlots();
+    }
+
+    function refreshTimeSlots() {
+        const grid = document.getElementById('timeGrid');
+        const date = document.getElementById('bookDate').value;
+        grid.innerHTML = "";
+        selectedTime = null;
+        document.getElementById('btnToPay').disabled = true;
+
+        for(let h = configDB.open; h <= configDB.close; h++) {
+            const timeStr = `${h<10?'0':''}${h}:00`;
+            const isBooked = bookingDB.some(b => b.date === date && b.time === timeStr && b.className === selectedClass.name);
+            
+            const slot = document.createElement('div');
+            slot.className = `time-slot ${isBooked ? 'booked' : ''}`;
+            slot.innerText = timeStr;
+            
+            if(!isBooked) {
+                slot.onclick = () => {
+                    document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+                    slot.classList.add('selected');
+                    selectedTime = timeStr;
+                    document.getElementById('btnToPay').disabled = false;
+                    updateSummary();
+                };
+            }
+            grid.appendChild(slot);
+        }
+    }
+
+    // PAYMENT LOGIC
+    function setPay(m) {
+        payMethod = m;
+        document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById('qrisImg').classList.add('hidden');
+        document.getElementById('tfInfo').classList.add('hidden');
+        document.getElementById('cashInfo').classList.add('hidden');
+        if(m === 'QRIS') document.getElementById('qrisImg').classList.remove('hidden');
+        if(m === 'Transfer') document.getElementById('tfInfo').classList.remove('hidden');
+        if(m === 'Cash') document.getElementById('cashInfo').classList.remove('hidden');
+    }
+
+    function updateSummary() {
+        document.getElementById('paySummary').innerHTML = `
+            <div style="display:flex; justify-content:space-between"><span>Item:</span><b>${selectedClass.name}</b></div>
+            <div style="display:flex; justify-content:space-between"><span>Date:</span><b>${document.getElementById('bookDate').value}</b></div>
+            <div style="display:flex; justify-content:space-between"><span>Time:</span><b>${selectedTime}</b></div>
+            <div style="display:flex; justify-content:space-between; color:var(--primary); font-size:1.2rem; margin-top:10px;"><span>Total:</span><b>Rp ${selectedClass.price.toLocaleString()}</b></div>
+        `;
+    }
+
+    function processFinal() {
+        const newBooking = {
+            id: 'PAD' + Date.now().toString().slice(-4),
+            name: currentUser.name,
+            className: selectedClass.name,
+            date: document.getElementById('bookDate').value,
+            time: selectedTime,
+            price: selectedClass.price,
+            method: payMethod,
+            status: 'Confirmed'
+        };
+        bookingDB.push(newBooking);
+        localStorage.setItem('padel_bookings', JSON.stringify(bookingDB));
+        alert("Booking Success! Your ticket is ready.");
+        show('check-booking');
+    }
+
+    // RIWAYAT / RECEIPT
+    function renderUserReceipts() {
+        const term = document.getElementById('searchName').value.toLowerCase();
+        const results = bookingDB.filter(b => b.name.toLowerCase().includes(term));
+        const cont = document.getElementById('receiptContainer');
+        cont.innerHTML = results.length ? results.map(b => `
+            <div class="card" style="border-left: 4px solid var(--primary); padding: 15px;">
+                <div style="font-size: 0.7rem; color: var(--text-dim); margin-bottom: 5px;">ID: #${b.id}</div>
+                <h4 style="margin:0">${b.className}</h4>
+                <p style="font-size:0.85rem; margin: 10px 0;">${b.date} | ${b.time}<br>Status: <span style="color:var(--primary)">${b.status}</span></p>
+                <div style="font-size:0.75rem; background:rgba(255,255,255,0.05); padding:5px; border-radius:5px">Pay: ${b.method}</div>
+            </div>
+        `).join('') : "<p style='color:var(--text-dim)'>No data found.</p>";
+    }
+
+    // ADMIN CONTROLS
+    function saveNewClass() {
+        const name = document.getElementById('admName').value;
+        const price = parseInt(document.getElementById('admPrice').value);
+        if(!name || !price) return alert("Isi data!");
+        
+        const existing = classDB.findIndex(c => c.name === name);
+        if(existing > -1) classDB[existing].price = price;
+        else classDB.push({ name, price });
+        
+        localStorage.setItem('padel_classes', JSON.stringify(classDB));
+        alert("Database Updated!");
+        renderAdmin();
+    }
+
+    function saveHours() {
+        configDB.open = parseInt(document.getElementById('admOpen').value);
+        configDB.close = parseInt(document.getElementById('admClose').value);
+        localStorage.setItem('padel_config', JSON.stringify(configDB));
+        alert("Operasional Updated!");
+    }
+
+    function renderAdmin() {
+        const list = document.getElementById('adminMasterList');
+        list.innerHTML = bookingDB.length ? bookingDB.map((b, i) => `
+            <div class="list-item">
+                <div>
+                    <div style="font-size:0.8rem"><b>${b.name}</b> - ${b.className}</div>
+                    <div style="font-size:0.75rem; color:var(--text-dim)">${b.date} (${b.time})</div>
+                </div>
+                <button class="btn-delete" style="width:auto" onclick="delBook(${i})">Cancel</button>
+            </div>
+        `).join('') : "No bookings yet.";
+    }
+
+    function delBook(i) {
+        if(confirm("Batalkan booking ini?")) {
+            bookingDB.splice(i, 1);
+            localStorage.setItem('padel_bookings', JSON.stringify(bookingDB));
+            renderAdmin();
+        }
+    }
+
+    renderClassCards();
+</script>
+</body>
+</html>
